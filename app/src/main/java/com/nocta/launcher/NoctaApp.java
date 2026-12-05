@@ -1,0 +1,57 @@
+package com.nocta.launcher;
+
+import android.app.Activity;
+import android.app.Application;
+import android.content.Context;
+import android.os.Bundle;
+import android.util.Log;
+
+public class NoctaApp extends Application {
+    static final String TAG = "Nocta";
+    public static final String BUILD = "1.0 (3)";
+
+    @Override
+    protected void attachBaseContext(Context base) {
+        super.attachBaseContext(base);
+        // Harus di sini: sebelum activity apa pun dibuat
+        CrashLog.install(this);
+        if (!isGameProcess()) return;
+        try {
+            GameInjector.inject(this);
+        } catch (Throwable t) {
+            Log.e(TAG, "inject gagal", t);
+            CrashLog.write(this, "inject gagal", t);
+        }
+    }
+
+    static boolean isGameProcess() {
+        try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.FileReader("/proc/self/cmdline"))) {
+            String n = r.readLine();
+            return n != null && n.trim().endsWith(":game");
+        } catch (Exception e) { return false; }
+    }
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        CrashLog.boot(this, "Application.onCreate proses " + (isGameProcess() ? "game" : "launcher"), !isGameProcess());
+        registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
+            // Dipanggil setelah onCreate() activity game selesai (libminecraftpe sudah ke-load)
+            @Override public void onActivityCreated(Activity a, Bundle b) {
+                if (a.getClass().getName().equals("com.mojang.minecraftpe.MainActivity")) {
+                    ModManager.onGameCreated(a);
+                }
+            }
+            @Override public void onActivityStarted(Activity a) {}
+            @Override public void onActivityResumed(Activity a) {}
+            @Override public void onActivityPaused(Activity a) {}
+            @Override public void onActivityStopped(Activity a) {}
+            @Override public void onActivitySaveInstanceState(Activity a, Bundle b) {}
+            @Override public void onActivityDestroyed(Activity a) {
+                if (a.getClass().getName().equals("com.mojang.minecraftpe.MainActivity")) {
+                    ModManager.onGameDestroyed();
+                }
+            }
+        });
+    }
+}
