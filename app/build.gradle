@@ -1,0 +1,22 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.nocta.launcher'
+    compileSdk 33
+    defaultConfig {
+        applicationId "com.nocta.launcher"
+        minSdk 21
+        // PENTING: harus <= 28, kalau lebih Android blok dlopen() dari folder data app
+        targetSdk 28
+        versionCode 3
+        versionName "1.0"
+        // Paksa APK jalan sebagai proses 32-bit (armv7)
+        ndk { abiFilters 'armeabi-v7a' }
+    }
+    lint { abortOnError false; checkReleaseBuilds false }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
+}
+
+dependencies {
+    implementation 'org.mozilla:rhino:1.7.14'
+}
