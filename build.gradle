@@ -1,0 +1,7 @@
+// Pembungkus Gradle: menjalankan build.sh (rebrand + lobby) supaya repo dikenali sebagai project Gradle.
+tasks.register('buildNocta', Exec) {
+    commandLine 'bash', 'build.sh', 'BlockLauncher.apk'
+}
+['assemble', 'assembleDebug', 'assembleRelease', 'build'].each { n ->
+    tasks.register(n) { dependsOn 'buildNocta' }
+}
